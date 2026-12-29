@@ -42,15 +42,27 @@ def big(x,miny=250,minh=120,minw=150):
     return best[1] if best else None
 def shot(name): sh("adb exec-out screencap -p > "+name); print("SHOT",name,flush=True)
 def log(m): print("==",m,flush=True)
-def center():
-    out=sh("adb shell dumpsys input | grep -m1 SurfaceOrientation").stdout
-    m=re.search(r'SurfaceOrientation:\s*(\d)',out)
-    rot=int(m.group(1)) if m else 0
-    if rot in (1,3):
-        sh("adb shell input tap 1170 540")
-    else:
-        sh("adb shell input tap 540 1170")
-    print("CENTERTAP rot",rot,flush=True)
+def center(x=None):
+    xx = x if x else dump("cx.xml")
+    ns=nodes(xx)
+    if ns:
+        b=bounds(ns[0])
+        if b and b[2]-b[0]>200 and b[3]-b[1]>200:
+            cx=(b[0]+b[2])//2; cy=(b[1]+b[3])//2
+            sh("adb shell input tap %d %d"%(cx,cy)); print("CENTERTAP",cx,cy,flush=True); return
+    sh("adb shell input tap 540 1170"); print("CENTERTAP fallback",flush=True)
+
+def dump_clickables(x):
+    out=[]
+    for n in nodes(x):
+        if 'clickable="true"' not in n: continue
+        b=bounds(n)
+        if not b: continue
+        rid=re.search(r'resource-id="([^"]*)"',n)
+        dsc=re.search(r'content-desc="([^"]*)"',n)
+        tx=re.search(r'text="([^"]*)"',n)
+        out.append((rid.group(1) if rid else '', dsc.group(1) if dsc else '', tx.group(1) if tx else '', b))
+    return out
 
 log("START")
 x=dump("s0.xml")
@@ -103,7 +115,7 @@ if n: tap(n); time.sleep(28)
 x=dump("s6-player0.xml"); print("PLAYER0",str(texts(x))[:400],flush=True); shot("06-player0.png")
 center(); time.sleep(5)
 x=dump("s7-controls.xml"); print("CTRL",str(texts(x))[:400],flush=True); shot("07-controls.png")
-print("IDS",str([re.search(r'resource-id="([^"]*)"',n).group(1) for n in nodes(x) if re.search(r'resource-id="[^"]+"',n)])[:600],flush=True)
+print("CLICK",str(dump_clickables(x))[:1500],flush=True)
 n=findid(x,"024c")
 print("NEXTFOUND",bool(n),flush=True)
 if n:
