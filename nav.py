@@ -39,6 +39,12 @@ def shot(name): sh("adb exec-out screencap -p > "+name); print("SHOT",name,flush
 def log(m): print("==",m,flush=True)
 
 log("START")
+x=dump("s0-login.xml")
+print("BOOT",str(texts(x))[:300],flush=True)
+n=find(x,"المتابعة كزائر")
+if n:
+    tap(n); print("GUEST",flush=True); time.sleep(12)
+    x=dump("s0b.xml"); print("AFTERGUEST",str(texts(x))[:300],flush=True)
 for i in range(6):
     x=dump("d%d.xml"%i)
     n=find(x,"اغلاق") or find(x,"تخط")
