@@ -1,6 +1,11 @@
 name: aw
 on:
   workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'apk url'
+        required: true
+        default: 'https://pixeldrain.com/api/file/qzjVAmjU'
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,7 +19,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Fetch app
         run: |
-          curl -L --retry 3 -A 'Mozilla/5.0' -H 'Referer: https://pixeldrain.com/u/PLmmRQiA' -o app.apk 'https://pixeldrain.com/api/file/PLmmRQiA'
+          curl -L --retry 3 -A 'Mozilla/5.0' -o app.apk '${{ inputs.apk_url }}'
           ls -l app.apk
           sha256sum app.apk
       - name: Run on emulator
