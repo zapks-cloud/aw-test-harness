@@ -1,5 +1,4 @@
 import re, subprocess, time
-import os
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True)
 def dump(name):
     sh("adb shell uiautomator dump /sdcard/u.xml")
@@ -113,53 +112,41 @@ if n is None:
         if 'clickable="true"' in nn and 'server_choose_btn' in nn:
             n=nn; break
 if n: tap(n); time.sleep(28)
-
 sh("adb shell settings put system accelerometer_rotation 0")
 sh("adb shell settings put system user_rotation 0")
 time.sleep(4)
 sz=sh("adb shell wm size").stdout
 m=re.search(r"(\d+)x(\d+)",sz); W,H=int(m.group(1)),int(m.group(2)); print("SIZE",W,H,flush=True)
-
-x=dump("s6-player0.xml"); print("PLAYER0",str(texts(x))[:400],flush=True); shot("06-player0.png")
-
-def haslabel(d): return any("الحلقة" in t for t in texts(d))
-def ctl(tag,shotname):
-    d=dump(tag+".xml")
-    if not haslabel(d):
-        center(); time.sleep(0.5); shot(shotname); d=dump(tag+"b.xml")
-    else:
-        shot(shotname)
-    labs=[t for t in texts(d) if "الحلقة" in t]
-    print(tag,"LABEL",str(labs)[:250],flush=True)
+def ctr(): sh("adb shell input tap %d %d"%(W//2,H//2)); print("CTR",W//2,H//2,flush=True)
+def show(tag,shotname):
+    ctr(); time.sleep(4.0); ctr(); time.sleep(0.4)
+    shot(shotname)
+    d=dump(tag+".xml"); print(tag,"TEXTS",str(texts(d))[:300],flush=True)
+    ms=sh("adb shell dumpsys media_session").stdout
+    lines=[l.strip() for l in ms.split("\n") if "metadata" in l.lower() or "state=PlaybackState" in l]
+    print(tag,"MEDIA",(" | ".join(lines))[:400],flush=True)
     return d
-
-d1=ctl("p1","07-controls.png")
+x=dump("s6-player0.xml"); print("PLAYER0",str(texts(x))[:300],flush=True); shot("06-player0.png")
+d1=show("p1","07-controls.png")
 open("player_controls_dump.xml","w",encoding="utf-8").write(d1)
 for n in nodes(d1):
     b=bounds(n)
     if not b: continue
     rid=re.search(r'resource-id="([^"]*)"',n); cd=re.search(r'content-desc="([^"]*)"',n)
     r=rid.group(1) if rid else ""; c=cd.group(1) if cd else ""
-    if (r or c) and b[0] < W*0.4:
-        print("LEFTNODE",b,r,c,flush=True)
-nx=findid(d1,"024c"); pv=findid(d1,"0255")
-print("NEXTID",bool(nx),"PREVID",bool(pv),flush=True)
-
-def pressnode(n,tag):
-    if n:
-        print("PRESS_ID",tag,flush=True); tap(n)
+    if (r or c) and b[0] < W*0.4: print("LEFTNODE",b,r,c,flush=True)
+nx=findid(d1,"024c"); pv=findid(d1,"0255"); print("NEXTID",bool(nx),"PREVID",bool(pv),flush=True)
+def press(node,tag,ry):
+    ctr(); time.sleep(4.0); ctr(); time.sleep(0.4)
+    if node:
+        print("PRESS_ID",tag,flush=True); tap(node)
     else:
-        px,py=int(0.091*W),int(0.378*H) if tag=="NEXT" else int(0.652*H)
+        px,py=int(0.091*W),int(ry*H)
         sh("adb shell input tap %d %d"%(px,py)); print("PRESS_RATIO",tag,px,py,flush=True)
-
-# NEXT
-pressnode(nx,"NEXT"); time.sleep(10)
-d2=ctl("p2","08-after-next.png")
-# PREV
-pressnode(pv,"PREV"); time.sleep(10)
-d3=ctl("p3","09-after-prev.png")
-
+press(nx,"NEXT",0.378); time.sleep(11)
+d2=show("p2","08-after-next.png")
+press(pv,"PREV",0.652); time.sleep(11)
+d3=show("p3","09-after-prev.png")
 sh("adb logcat -d > logcat.txt")
-print("SRV_LINES",flush=True)
-print(sh("grep -i 'com.anime.witcher.utils.Srv' logcat.txt | head -20").stdout,flush=True)
+print("SRV",sh("grep -i 'utils.Srv' logcat.txt | head -15").stdout[:800],flush=True)
 print("DONE",flush=True)
