@@ -1,4 +1,4 @@
-import re, subprocess, time, sys
+import re, subprocess, time
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True)
 def dump(name):
     sh("adb shell uiautomator dump /sdcard/u.xml")
@@ -16,6 +16,11 @@ def tap(n):
     sh("adb shell input tap %d %d"%(cx,cy)); print("TAP",cx,cy,flush=True); return (cx,cy)
 def texts(x): return [re.search(r'text="([^"]*)"',n).group(1) for n in nodes(x) if re.search(r'text="[^"]+"',n)]
 def find(x,w):
+    for n in nodes(x):
+        m=re.search(r'text="([^"]*)"',n)
+        if m and m.group(1).strip()==w: return n
+    return None
+def findsub(x,w):
     for n in nodes(x):
         m=re.search(r'text="([^"]*)"',n)
         if m and w in m.group(1): return n
@@ -37,50 +42,50 @@ def big(x,miny=250,minh=120,minw=150):
     return best[1] if best else None
 def shot(name): sh("adb exec-out screencap -p > "+name); print("SHOT",name,flush=True)
 def log(m): print("==",m,flush=True)
+def center(): sh("adb shell input tap 540 1170")
 
 log("START")
-x=dump("s0-login.xml")
+x=dump("s0.xml")
 print("BOOT",str(texts(x))[:300],flush=True)
-n=find(x,"المتابعة كزائر")
-if n:
-    tap(n); print("GUEST",flush=True); time.sleep(12)
-    x=dump("s0b.xml"); print("AFTERGUEST",str(texts(x))[:300],flush=True)
-for i in range(6):
+n=findsub(x,"المتابعة كزائر")
+if n: tap(n); time.sleep(12)
+for i in range(4):
     x=dump("d%d.xml"%i)
-    n=find(x,"اغلاق") or find(x,"تخط")
+    n=findsub(x,"اغلاق") or findsub(x,"تخط")
     if not n: break
     tap(n); time.sleep(5)
-x=dump("s1-home.xml"); print("HOME",str(texts(x))[:400],flush=True); shot("01-home.png")
+x=dump("s1-home.xml"); print("HOME",str(texts(x))[:300],flush=True); shot("01-home.png")
 n=big(x,300,150,150)
 if n: tap(n); time.sleep(12)
-x=dump("s2-detail.xml"); print("DETAIL",str(texts(x))[:400],flush=True); shot("02-detail.png")
+x=dump("s2-detail.xml"); print("DETAIL",str(texts(x))[:200],flush=True); shot("02-detail.png")
 n=find(x,"المشاهدة والتحميل")
 if n: tap(n); time.sleep(12)
-x=dump("s3-episodes.xml"); print("EPISODES",str(texts(x))[:500],flush=True); shot("03-episodes.png")
-n=big(x,200,80,200)
-if n: tap(n); time.sleep(12)
-x=dump("s4-servers.xml"); print("SERVERS",str(texts(x))[:700],flush=True); shot("04-servers.png")
-n=None
-for want in ("PD","1080"):
-    for nn in nodes(x):
-        m=re.search(r'text="([^"]*)"',nn)
-        if m and want in m.group(1):
-            n=nn; print("SERVERPICK",want,flush=True); break
-    if n: break
-if n is None: n=big(x,200,80,150)
-if n: tap(n); time.sleep(22)
-x=dump("s5-player0.xml"); print("PLAYER0",str(texts(x))[:500],flush=True); shot("05-player.png")
-sh("adb shell input tap 540 900"); time.sleep(4)
-x=dump("s6-controls.xml"); print("CTRL",str(texts(x))[:500],flush=True); shot("06-controls.png")
+x=dump("s3-episodes.xml"); print("EPISODES",str(texts(x))[:400],flush=True); shot("03-episodes.png")
+n=find(x,"الحلقة 7") or find(x,"الحلقة 6") or big(x,200,80,200)
+if n: tap(n); time.sleep(10)
+x=dump("s4-sheet.xml"); print("SHEET",str(texts(x))[:400],flush=True); shot("04-sheet.png")
+n=find(x,"المشاهدة والتحميل")
+if n: tap(n); time.sleep(14)
+x=dump("s5-servers.xml"); print("SERVERS",str(texts(x))[:700],flush=True); shot("05-servers.png")
+n=findsub(x,"PD") or findsub(x,"1080") or findsub(x,"سيرفر")
+print("SERVERPICK",bool(n),flush=True)
+if n is None: n=big(x,200,60,150)
+if n: tap(n); time.sleep(25)
+x=dump("s6-player0.xml"); print("PLAYER0",str(texts(x))[:400],flush=True); shot("06-player0.png")
+center(); time.sleep(5)
+x=dump("s7-controls.xml"); print("CTRL",str(texts(x))[:400],flush=True); shot("07-controls.png")
+print("IDS",str([re.search(r'resource-id="([^"]*)"',n).group(1) for n in nodes(x) if re.search(r'resource-id="[^"]+"',n)])[:600],flush=True)
 n=findid(x,"024c")
 print("NEXTFOUND",bool(n),flush=True)
-if n: tap(n); time.sleep(15)
-x=dump("s7-next.xml"); print("AFTER_NEXT",str(texts(x))[:500],flush=True); shot("07-after-next.png")
-sh("adb shell input tap 540 900"); time.sleep(4)
-x=dump("s8-controls2.xml"); print("CTRL2",str(texts(x))[:500],flush=True); shot("08-controls2.png")
-n=findid(x,"0255")
-print("PREVFOUND",bool(n),flush=True)
-if n: tap(n); time.sleep(15)
-x=dump("s9-prev.xml"); print("AFTER_PREV",str(texts(x))[:500],flush=True); shot("09-after-prev.png")
+if n:
+    tap(n); time.sleep(15)
+    x=dump("s8-afternext.xml"); print("AFTER_NEXT",str(texts(x))[:400],flush=True); shot("08-after-next.png")
+    center(); time.sleep(5)
+    x=dump("s9-controls2.xml"); print("CTRL2",str(texts(x))[:400],flush=True); shot("09-controls2.png")
+    n=findid(x,"0255")
+    print("PREVFOUND",bool(n),flush=True)
+    if n:
+        tap(n); time.sleep(15)
+        x=dump("s10-afterprev.xml"); print("AFTER_PREV",str(texts(x))[:400],flush=True); shot("10-after-prev.png")
 sh("adb logcat -d > logcat.txt")
 print("DONE",flush=True)
