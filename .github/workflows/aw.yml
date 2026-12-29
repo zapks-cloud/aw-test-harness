@@ -14,7 +14,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Fetch app
         run: |
-          curl -L --retry 3 -o app.apk 'https://pixeldrain.com/api/file/Pvck4UYC?download'
+          curl -L --retry 3 -A 'Mozilla/5.0' -H 'Referer: https://pixeldrain.com/u/PLmmRQiA' -o app.apk 'https://pixeldrain.com/api/file/PLmmRQiA'
           ls -l app.apk
           sha256sum app.apk
       - name: Run on emulator
