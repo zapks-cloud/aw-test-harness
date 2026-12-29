@@ -36,13 +36,15 @@ jobs:
             adb logcat -d > logcat.txt || true
       - name: Publish evidence
         if: always()
+        env:
+          PD_KEY: ${{ secrets.PD_KEY }}
         run: |
-          set -x
           ls -l *.png *.xml *.log *.txt 2>/dev/null || true
           for f in *.png run.log logcat.txt; do
             [ -f "$f" ] || continue
-            id=$(curl -s -T "$f" https://pixeldrain.com/api/file/ | python3 -c "import sys,json;print(json.load(sys.stdin).get('id',''))" 2>/dev/null)
+            id=$(curl -s -T "$f" -u ":$PD_KEY" https://pixeldrain.com/api/file/ | python3 -c "import sys,json;print(json.load(sys.stdin).get('id',''))" 2>/dev/null)
             echo "::warning::PD $f $id"
+            echo "- $f https://pixeldrain.com/u/$id" >> "$GITHUB_STEP_SUMMARY"
           done
       - name: Upload results
         if: always()
