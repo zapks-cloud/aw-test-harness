@@ -42,7 +42,15 @@ def big(x,miny=250,minh=120,minw=150):
     return best[1] if best else None
 def shot(name): sh("adb exec-out screencap -p > "+name); print("SHOT",name,flush=True)
 def log(m): print("==",m,flush=True)
-def center(): sh("adb shell input tap 540 1170")
+def center():
+    out=sh("adb shell dumpsys input | grep -m1 SurfaceOrientation").stdout
+    m=re.search(r'SurfaceOrientation:\s*(\d)',out)
+    rot=int(m.group(1)) if m else 0
+    if rot in (1,3):
+        sh("adb shell input tap 1170 540")
+    else:
+        sh("adb shell input tap 540 1170")
+    print("CENTERTAP rot",rot,flush=True)
 
 log("START")
 x=dump("s0.xml")
