@@ -67,10 +67,31 @@ x=dump("s4-sheet.xml"); print("SHEET",str(texts(x))[:400],flush=True); shot("04-
 n=find(x,"المشاهدة والتحميل")
 if n: tap(n); time.sleep(14)
 x=dump("s5-servers.xml"); print("SERVERS",str(texts(x))[:700],flush=True); shot("05-servers.png")
-n=findsub(x,"PD") or findsub(x,"1080") or findsub(x,"سيرفر")
+def choose_for(x,label):
+    t=find(x,label)
+    if not t: return None
+    b=bounds(t)
+    if not b: return None
+    cy=(b[1]+b[3])//2
+    best=None
+    for nn in nodes(x):
+        if 'clickable="true"' not in nn: continue
+        if 'server_choose_btn' not in nn: continue
+        bb=bounds(nn)
+        if not bb: continue
+        cc=(bb[1]+bb[3])//2
+        if abs(cc-cy)<90:
+            if best is None or abs(cc-cy)<best[0]: best=(abs(cc-cy),nn)
+    return best[1] if best else None
+n=choose_for(x,"سيرفر: PD")
 print("SERVERPICK",bool(n),flush=True)
-if n is None: n=big(x,200,60,150)
-if n: tap(n); time.sleep(25)
+if n is None:
+    n=choose_for(x,"سيرفر: MF2")
+if n is None:
+    for nn in nodes(x):
+        if 'clickable="true"' in nn and 'server_choose_btn' in nn:
+            n=nn; break
+if n: tap(n); time.sleep(28)
 x=dump("s6-player0.xml"); print("PLAYER0",str(texts(x))[:400],flush=True); shot("06-player0.png")
 center(); time.sleep(5)
 x=dump("s7-controls.xml"); print("CTRL",str(texts(x))[:400],flush=True); shot("07-controls.png")
